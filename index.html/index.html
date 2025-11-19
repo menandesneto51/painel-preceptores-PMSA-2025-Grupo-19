@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controle de Notas - Preceptores</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.7.0/dist/chart.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            padding: 30px;
+            background: #f8f9fa;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        
+        .stat-card h3 {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+        
+        .stat-card .number {
+            font-size: 32px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .stat-card.alert {
+            border-left-color: #ffc107; /* Amarelo para pendências gerais */
+        }
+        
+        .stat-card.critical {
+            border-left-color: #dc3545; /* Vermelho para críticos */
+        }
+        
+        .stat-card.success {
+            border-left-color: #28a745;
+        }
+        
+        .tabs {
+            display: flex;
+            background: #fff;
+            border-bottom: 2px solid #e9ecef;
+            padding: 0 30px;
+            overflow-x: auto;
+        }
+        
+        .tab {
+            padding: 15px 25px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-size: 14px;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+            white-space: nowrap;
+        }
+        
+        .tab:hover {
+            color: #667eea;
+        }
+        
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+        
+        .tab-content {
+            display: none;
+            padding: 30px;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .table-container {
+            overflow-x: auto;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            max-height: 700px; /* Consistent height */
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px; /* Consistent font size */
+        }
+        
+        thead {
+            background: #f8f9fa;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        
+        th {
+            padding: 10px 6px;
+            text-align: center;
+            font-weight: 600;
+            color: #495057;
+            border-bottom: 2px solid #dee2e6;
+            white-space: nowrap;
+            font-size: 10px;
+        }
+        
+        /* Specific styles for sticky column in both tables */
+        th.preceptor-col, th.aluno-col {
+            text-align: left;
+            min-width: 220px;
+            position: sticky;
+            left: 0;
+            background: #f8f9fa;
+            z-index: 11;
+        }
+        
+        td {
+            padding: 8px 6px;
+            border-bottom: 1px solid #f1f1f1;
+            text-align: center;
+        }
+        
+        td.preceptor-col, td.aluno-col {
+            text-align: left;
+            font-weight: 500;
+            position: sticky;
+            left: 0;
+            background: white;
+            border-right: 1px solid #f1f1f1;
+        }
+        
+        tr:hover td {
+            background: #f8f9fa;
+        }
+
+        tr:hover td.preceptor-col, tr:hover td.aluno-col {
+            background: #f1f3f5;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 3px 6px;
+            border-radius: 3px;
+            font-size: 9px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        .badge.critical {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .badge.alert {
+            background: #ffc107;
+            color: #333;
+        }
+        
+        .badge.success {
+            background: #28a745;
+            color: white;
+        }
+        
+        .disc-status {
+            display: inline-block;
+            width: 22px;
+            height: 22px;
+            border-radius: 3px;
+            line-height: 22px;
+            font-weight: bold;
+            font-size: 10px;
+        }
+        
+        .disc-ok {
+            background: #28a745;
+            color: white;
+        }
+        
+        .disc-partial {
+            background: #ffc107;
+            color: #333;
+        }
+        
+        .disc-none {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            min-width: 80px;
+            height: 20px;
+            background: #e9ecef;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #28a745, #20c997);
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 10px;
+            font-weight: bold;
+        }
+        
+        .progress-fill.low {
+            background: linear-gradient(90deg, #dc3545, #e74c3c);
+        }
+        
+        .progress-fill.medium {
+            background: linear-gradient(90deg, #ffc107, #ffb300);
+        }
+        
+        .email-link {
+            color: #667eea;
+            text-decoration: none;
+            font-size: 10px;
+            display: block;
+            margin-top: 3px;
+        }
+        
+        .email-link:hover {
+            text-decoration: underline;
+        }
+        
+        .legend {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            font-size: 12px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .info-box {
+            background: #e7f3ff;
+            border-left: 4px solid #2196f3;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+        }
+        
+        .info-box h4 {
+            color: #1976d2;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        
+        .info-box p {
+            font-size: 12px;
+            color: #555;
+            line-height: 1.5;
+        }
+        
+        .turma-badge {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 9px;
+            font-weight: 600;
+            margin: 2px 3px 2px 0;
+        }
+        
+        .turma-ace {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+        
+        .turma-acs {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        /* Estilos para Filtros */
+        .filters {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        
+        .filter-group label {
+            font-size: 12px;
+            color: #666;
+            font-weight: 600;
+        }
+        
+        .filter-group input,
+        .filter-group select {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            background: white;
+        }
+        /* Fim Estilos Filtros */
+
+        /* Estilo para lista de disciplinas pendentes */
+        .disciplinas-pendentes {
+            font-size: 10px;
+            text-align: left;
+            padding-left: 10px;
+            white-space: normal; /* Permite quebra de linha */
+        }
+        .disciplinas-pendentes span {
+            display: inline-block;
+            background-color: #ffeeba;
+            color: #856404;
+            padding: 2px 5px;
+            margin: 2px;
+            border-radius: 3px;
+        }
+
+        /* Estilo para o container do gráfico */
+        .chart-container {
+            position: relative;
+            height: 800px; /* Altura aumentada para 24 preceptores */
+            width: 100%;
+        }
+    </style>
+
+    <script>
+        // Variáveis globais para manter as instâncias dos gráficos
+        var myBarChartGeral = null;
+        var myD28Chart = null;
+
+        function showTab(tabId) {
+            // Esconde todos os conteúdos
+            var contents = document.querySelectorAll('.tab-content');
+            contents.forEach(function(content) {
+                content.classList.remove('active');
+            });
+            
+            // Remove a classe 'active' de todas as abas
+            var tabs = document.querySelectorAll('.tab');
+            tabs.forEach(function(tab) {
+                tab.classList.remove('active');
+            });
+
+            // Destruir gráficos existentes ANTES de trocar de aba
+            if (myBarChartGeral) {
+                myBarChartGeral.destroy();
+                myBarChartGeral = null;
+            }
+            if (myD28Chart) {
+                myD28Chart.destroy();
+                myD28Chart = null;
+            }
+            
+            // Mostra o conteúdo da aba clicada
+            document.getElementById(tabId).classList.add('active');
+            
+            // Adiciona a classe 'active' à aba clicada
+            document.querySelector('.tab[onclick="showTab(\'' + tabId + '\')"]').classList.add('active');
+            
+            // Inicializa o gráfico/filtro correto para a aba
+            if (tabId === 'visao-geral') {
+                aplicarFiltrosVisaoGeral();
+            } else if (tabId === 'alunos-pendentes') {
+                aplicarFiltrosAlunos();
+            } else if (tabId === 'grafico-geral') {
+                inicializarGraficoGeral();
+            } else if (tabId === 'grafico-d28') {
+                inicializarGraficoD28();
+            }
+        }
+        
+        // Funções de Filtro e Ordenação para "Visão Geral"
+        function aplicarFiltrosVisaoGeral() {
+            // 1. APLICAR ORDENAÇÃO
+            sortRowsVisaoGeral();
+
+            // 2. APLICAR FILTROS DE EXIBIÇÃO
+            const filterNome = document.getElementById('filterNomeVG').value.toLowerCase();
+            const filterStatus = document.getElementById('filterStatusVG').value.toLowerCase();
+            
+            const table = document.getElementById('tableVisaoGeral');
+            const rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+
+            for (let i = 0; i < rows.length; i++) {
+                const row = rows[i];
+                const nomeTd = row.querySelector('td.preceptor-col strong');
+                const statusTd = row.querySelector('td .badge');
+                
+                if (!nomeTd || !statusTd) continue;
+
+                const nome = nomeTd.textContent.toLowerCase();
+                const status = statusTd.textContent.toLowerCase();
+
+                const showNome = nome.includes(filterNome);
+                const showStatus = (filterStatus === 'todos' || status === filterStatus);
+
+                if (showNome && showStatus) {
+                    row.style.display = "";
+                } else {
+                    row.style.display = "none";
+                }
+            }
+        }
+
+        function sortRowsVisaoGeral() {
+            const tableBody = document.getElementById('tableVisaoGeral').getElementsByTagName('tbody')[0];
+            const rows = Array.from(tableBody.getElementsByTagName('tr'));
+            
+            const sortStatus = document.getElementById('sortStatusVG').value;
+            const sortPercent = document.getElementById('sortPercentVG').value;
+
+            // Mapeia status para um valor numérico para ordenação
+            const statusOrder = { 'OK': 3, 'PENDENTE': 2, 'CRÍTICO': 1, 'default': 0 };
+
+            rows.sort((a, b) => {
+                // Ordenação por %
+                if (sortPercent !== 'default') {
+                    const percentA = parseFloat(a.querySelector('.progress-fill').style.width) || 0;
+                    const percentB = parseFloat(b.querySelector('.progress-fill').style.width) || 0;
+                    return sortPercent === 'asc' ? percentA - percentB : percentB - percentA;
+                }
+                
+                // Ordenação por Status
+                if (sortStatus !== 'default') {
+                    const statusA = statusOrder[a.querySelector('td .badge').textContent] || 0;
+                    const statusB = statusOrder[b.querySelector('td .badge').textContent] || 0;
+                    return sortStatus === 'asc' ? statusA - statusB : statusB - statusA;
+                }
+                
+                return 0; // Ordem padrão (do HTML)
+            });
+
+            // Re-adiciona as linhas ordenadas à tabela
+            rows.forEach(row => tableBody.appendChild(row));
+        }
+
+        // Função de Filtro para "Alunos Pendentes"
+        function aplicarFiltrosAlunos() {
+            const filterNome = document.getElementById('filterNomeAP').value.toLowerCase();
+            const table = document.getElementById('tableAlunosPendentes');
+            const rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+
+            for (let i = 0; i < rows.length; i++) {
+                const row = rows[i];
+                const alunoTd = row.cells[0]; // td.aluno-col
+                const preceptorTd = row.cells[2];
+                
+                if (!alunoTd || !preceptorTd) continue;
+
+                const aluno = alunoTd.textContent.toLowerCase();
+                const preceptor = preceptorTd.textContent.toLowerCase();
+
+                const show = aluno.includes(filterNome) || preceptor.includes(filterNome);
+
+                if (show) {
+                    row.style.display = "";
+                } else {
+                    row.style.display = "none";
+                }
+            }
+        }
+
+        // Função: Inicializar o Gráfico (Geral)
+        function inicializarGraficoGeral() {
+            // 1. Destruir gráfico anterior, se existir
+            if (myBarChartGeral) {
+                myBarChartGeral.destroy();
+                myBarChartGeral = null;
+            }
+
+            // 2. Extrair dados da tabela "Visão Geral"
+            const table = document.getElementById('tableVisaoGeral');
+            const rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+            let preceptorData = [];
+
+            for (let i = 0; i < rows.length; i++) {
+                const row = rows[i];
+                // Ignora linhas que estão escondidas pelo filtro
+                if (row.style.display === 'none') continue; 
+
+                const nome = row.querySelector('td.preceptor-col strong').textContent.trim();
+                const percentText = row.querySelector('td .progress-fill').style.width || '0%';
+                const percent = parseFloat(percentText);
+                preceptorData.push({ nome, percent });
+            }
+
+            // 3. Ordenar dados (descendente por percentual)
+            preceptorData.sort((a, b) => b.percent - a.percent);
+
+            // 4. Preparar dados para o Chart.js
+            const labels = preceptorData.map(p => p.nome);
+            const data = preceptorData.map(p => p.percent);
+            
+            const backgroundColors = data.map(p => {
+                if (p == 100) return 'rgba(40, 167, 69, 0.7)'; // Verde (OK)
+                if (p < 70) return 'rgba(220, 53, 69, 0.7)'; // Vermelho (Crítico)
+                return 'rgba(255, 193, 7, 0.7)'; // Amarelo (Pendente)
+            });
+
+            const borderColors = data.map(p => {
+                 if (p == 100) return 'rgba(40, 167, 69, 1)';
+                if (p < 70) return 'rgba(220, 53, 69, 1)';
+                return 'rgba(255, 193, 7, 1)';
+            });
+
+            // 5. Criar o gráfico
+            const ctx = document.getElementById('chartPercentualGeral').getContext('2d');
+            myBarChartGeral = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '% Concluído',
+                        data: data,
+                        backgroundColor: backgroundColors,
+                        borderColor: borderColors,
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: 'y', // Gráfico de barras horizontal
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false // Oculta a legenda
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return ` ${context.raw.toFixed(0)}% Concluído`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            max: 100,
+                            title: {
+                                display: true,
+                                text: 'Percentual Concluído (%)'
+                            }
+                        },
+                        y: {
+                            ticks: {
+                                autoSkip: false // Garante que todos os nomes apareçam
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Função: Inicializar o Gráfico da Disciplina 28
+        function inicializarGraficoD28() {
+            // 1. Destruir gráfico anterior
+            if (myD28Chart) {
+                myD28Chart.destroy();
+                myD28Chart = null;
+            }
+
+            // 2. Extrair dados da D28 da tabela "Visão Geral"
+            const table = document.getElementById('tableVisaoGeral');
+            const rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+            
+            let statusCount = {
+                ok: 0,
+                partial: 0,
+                none: 0
+            };
+
+            for (let i = 0; i < rows.length; i++) {
+                const row = rows[i];
+                // COLUNA D28 é a 15ª CÉLULA (índice 14)
+                const d28_cell = row.cells[14]; 
+                if (!d28_cell) continue;
+                
+                const statusSpan = d28_cell.querySelector('.disc-status');
+                if (!statusSpan) continue;
+                
+                if (statusSpan.classList.contains('disc-ok')) {
+                    statusCount.ok++;
+                } else if (statusSpan.classList.contains('disc-partial')) {
+                    statusCount.partial++;
+                } else if (statusSpan.classList.contains('disc-none')) {
+                    statusCount.none++;
+                }
+            }
+
+            // 3. Criar o gráfico (Doughnut)
+            const ctx = document.getElementById('chartD28').getContext('2d');
+            myD28Chart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: [
+                        `Parcial (Lançou 1 de 2 turmas) - ${statusCount.partial} preceptores`,
+                        `Não Lançado - ${statusCount.none} preceptores`,
+                        `Completo (OK) - ${statusCount.ok} preceptores`
+                    ],
+                    datasets: [{
+                        label: 'Status Disciplina 28',
+                        data: [statusCount.partial, statusCount.none, statusCount.ok],
+                        backgroundColor: [
+                            'rgba(255, 193, 7, 0.7)',  // Amarelo (Parcial)
+                            'rgba(220, 53, 69, 0.7)',  // Vermelho (Não Lançado)
+                            'rgba(40, 167, 69, 0.7)'   // Verde (OK)
+                        ],
+                        borderColor: [
+                            'rgba(255, 193, 7, 1)',
+                            'rgba(220, 53, 69, 1)',
+                            'rgba(40, 167, 69, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom', // Mover legendas para baixo
+                            labels: {
+                                padding: 20,
+                                font: {
+                                    size: 12
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    // Retorna a label completa que já criamos
+                                    return context.label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Inicializa a primeira aba ao carregar a página
+        document.addEventListener('DOMContentLoaded', () => {
+             showTab('visao-geral');
+        });
+    </script>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Controle de Notas por Disciplina - Programa Mais Saúde com Agente</h1>
+            <p>Relatório de pendências com base no arquivo SAUDECOMAGENTE2_NotasGrupoPreceptor 10-11.xls</p>
+        </div>
+        
+        <div class="stats">
+            <div class="stat-card">
+                <h3>Total de Preceptores</h3>
+                <div class="number">24</div>
+            </div>
+            <div class="stat-card success">
+                <h3>100% Completos</h3>
+                <div class="number">19</div>
+            </div>
+            <div class="stat-card alert">
+                <h3>Com Pendências</h3>
+                <div class="number">5</div>
+            </div>
+            <div class="stat-card critical">
+                <h3>Casos Críticos (&lt;70%)</h3>
+                <div class="number">4</div>
+            </div>
+        </div>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('visao-geral')">Visão Geral (24)</button>
+            <button class="tab" onclick="showTab('alunos-pendentes')">Alunos Pendentes (40)</button>
+            <button class="tab" onclick="showTab('grafico-geral')">Gráfico Conclusão Geral</button>
+            <button class="tab" onclick="showTab('grafico-d28')">Gráfico Disciplina 28</button>
+        </div>
+        
+        <div id="visao-geral" class="tab-content active">
+            
+            <div class="filters">
+                <div class="filter-group">
+                    <label for="filterNomeVG">Filtrar por Preceptor:</label>
+                    <input type="text" id="filterNomeVG" onkeyup="aplicarFiltrosVisaoGeral()" placeholder="Digite o nome...">
+                </div>
+                
+                <div class="filter-group">
+                    <label for="filterStatusVG">Filtrar por Status:</label>
+                    <select id="filterStatusVG" onchange="aplicarFiltrosVisaoGeral()">
+                        <option value="todos">Todos</option>
+                        <option value="OK">OK</option>
+                        <option value="PENDENTE">Pendente</option>
+                        <option value="CRÍTICO">Crítico</option>
+                    </select>
+                </div>
+        
+                <div class="filter-group">
+                    <label for="sortStatusVG">Ordenar por Status:</label>
+                    <select id="sortStatusVG" onchange="aplicarFiltrosVisaoGeral()">
+                        <option value="default">Padrão</option>
+                        <option value="asc">Crescente (A-Z)</option>
+                        <option value="desc">Decrescente (Z-A)</option>
+                    </select>
+                </div>
+        
+                <div class="filter-group">
+                    <label for="sortPercentVG">Ordenar por %:</label>
+                    <select id="sortPercentVG" onchange="aplicarFiltrosVisaoGeral()">
+                        <option value="default">Padrão</option>
+                        <option value="asc">Crescente (0-100)</option>
+                        <option value="desc">Decrescente (100-0)</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="info-box">
+                <h4>ℹ️ Regras de Pendência Atualizadas (10/11)</h4>
+                <p>
+                <strong>Pendência:</strong> Considera-se pendente <strong>apenas</strong> campos com o texto "Sem nota".<br>
+                <strong>Lançado:</strong> Campos com "Apr", "0.0000", ou qualquer valor numérico são considerados lançados.<br>
+                <strong>Lógica de Turmas:</strong> Disciplinas D24-D28 agora verificam apenas as colunas (ACE/ACS) correspondentes à turma do aluno.
+                </p>
+            </div>
+            
+            <div class="legend">
+                <div class="legend-item">
+                    <span class="disc-status disc-ok">✓</span>
+                    <span>100% Lançado</span>
+                </div>
+                <div class="legend-item">
+                    <span class="disc-status disc-partial">~</span>
+                    <span>Parcial (alguns "Sem nota")</span>
+                </div>
+                <div class="legend-item">
+                    <span class="disc-status disc-none">✗</span>
+                    <span>Nenhuma nota lançada ("Sem nota" em todos)</span>
+                </div>
+            </div>
+            
+            <div class="table-container">
+                <table id="tableVisaoGeral">
+                    <thead>
+                        <tr>
+                            <th class="preceptor-col">Preceptor / Turmas</th>
+                            <th>Alunos</th>
+                            <th>D15<br>05049</th>
+                            <th>D16<br>05050</th>
+                            <th>D17<br>05054</th>
+                            <th>D18<br>05051</th>
+                            <th>D19<br>05062</th>
+                            <th>D20<br>05060</th>
+                            <th>D21<br>05053</th>
+                            <th>D22<br>05061</th>
+                            <th>D23<br>05058</th>
+                            <th>D24<br>068/067</th>
+                            <th>D25<br>070/063</th>
+                            <th>D26<br>071/064</th>
+                            <th>D27<br>069/065</th>
+                            <th>D28<br>072/066</th>
+                            <th>% Comp.</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="preceptor-col"><strong>ARIANE STOPASSOLI LOBO</strong><br><span class="turma-badge turma-ace">ACE</span> <span class="turma-badge turma-acs">ACS</span><br><span class="turma-ace">MACE0688</span> <span class="turma-acs">MACS1826</span><a href="mailto:arianesl@hotmail.com" class="email-link">arianesl@hotmail.com</a></td>
+                            <td>11</td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><div class="progress-bar"><div class="progress-fill" style="width: 100%">100%</div></div></td>
+                            <td><span class="badge success">OK</span></td>
+                        </tr>
+                        <tr>
+                            <td class="preceptor-col"><strong>BRUNO STEPHANO FERREIRA DA SILVA</strong><br><span class="turma-badge turma-ace">ACE</span> <span class="turma-badge turma-acs">ACS</span><br><span class="turma-ace">MACE0688</span> <span class="turma-acs">MACS1827</span><a href="mailto:bruno.19.stephano@gmail.com" class="email-link">bruno.19.stephano@gmail.com</a></td>
+                            <td>24</td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><div class="progress-bar"><div class="progress-fill" style="width: 100%">100%</div></div></td>
+                            <td><span class="badge success">OK</span></td>
+                        </tr>
+                        <tr>
+                            <td class="preceptor-col"><strong>DEBORA CALDEIRA SALES</strong><br><span class="turma-badge turma-ace">ACE</span> <span class="turma-badge turma-acs">ACS</span><br><span class="turma-ace">MACE0688</span> <span class="turma-acs">MACS1820</span> <span class="turma-acs">MACS2069</span><a href="mailto:deborasandiego@gmail.com" class="email-link">deborasandiego@gmail.com</a></td>
+                            <td>20</td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-partial">~</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-partial">~</span></td>
+                            <td><span class="disc-status disc-partial">~</span></td>
+                            <td><span class="disc-status disc-partial">~</span></td>
+                            <td><span class="disc-status disc-partial">~</span></td>
+                            <td><div class="progress-bar"><div class="progress-fill low" style="width: 37.14285714285714%">37%</div></div></td>
+                            <td><span class="badge critical">CRÍTICO</span></td>
+                        </tr>
+                        <tr>
+                            <td class="preceptor-col"><strong>FERNANDA CORREIA DA SILVA SANTOS</strong><br><span class="turma-badge turma-acs">ACS</span><br><span class="turma-acs">MACS1824</span> <span class="turma-acs">MACS2067</span> <span class="turma-acs">MACS2121</span><a href="mailto:nanda_correia88@hotmail.com" class="email-link">nanda_correia88@hotmail.com</a></td>
+                            <td>8</td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><div class="progress-bar"><div class="progress-fill" style="width: 100%">100%</div></div></td>
+                            <td><span class="badge success">OK</span></td>
+                        </tr>
+                        <tr>
+                            <td class="preceptor-col"><strong>GENI CARNEIRO DA SILVA</strong><br><span class="turma-badge turma-ace">ACE</span> <span class="turma-badge turma-acs">ACS</span><br><span class="turma-ace">MACE0687</span> <span class="turma-acs">MACS1823</span> <span class="turma-acs">MACS1824</span><a href="mailto:silva_geny@hotmail.com" class="email-link">silva_geny@hotmail.com</a></td>
+                            <td>13</td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><div class="progress-bar"><div class="progress-fill" style="width: 100%">100%</div></div></td>
+                            <td><span class="badge success">OK</span></td>
+                        </tr>
+                        <tr>
+                            <td class="preceptor-col"><strong>INGRID ZEFERINO DE SOUZA</strong><br><span class="turma-badge turma-acs">ACS</span><br><span class="turma-acs">MACS2069</span><a href="mailto:semusavaledoanary@gmail.com" class="email-link">semusavaledoanary@gmail.com</a></td>
+                            <td>5</td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><div class="progress-bar"><div class="progress-fill" style="width: 100%">100%</div></div></td>
+                            <td><span class="badge success">OK</span></td>
+                        </tr>
+                        <tr>
+                            <td class="preceptor-col"><strong>KENIDY DONDONI</strong><br><span class="turma-badge turma-ace">ACE</span> <span class="turma-badge turma-acs">ACS</span><br><span class="turma-ace">MACE0687</span> <span class="turma-acs">MACS1823</span><a href="mailto:kenidydondoni@gmail.com" class="email-link">kenidydondoni@gmail.com</a></td>
+                            <td>13</td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><div class="progress-bar"><div class="progress-fill" style="width: 100%">100%</div></div></td>
+                            <td><span class="badge success">OK</span></td>
+                        </tr>
+                        <tr>
+                            <td class="preceptor-col"><strong>KLEBER GUIMARAES DAMASCENO</strong><br><span class="turma-badge turma-ace">ACE</span> <span class="turma-badge turma-acs">ACS</span><br><span class="turma-ace">MACE0687</span> <span class="turma-acs">MACS1822</span> <span class="turma-acs">MACS2121</span><a href="mailto:kleber2004_gd@hotmail.com" class="email-link">kleber2004_gd@hotmail.com</a></td>
+                            <td>11</td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><div class="progress-bar"><div class="progress-fill" style="width: 100%">100%</div></div></td>
+                            <td><span class="badge success">OK</span></td>
+                        </tr>
+                        <tr>
+                            <td class="preceptor-col"><strong>LEONICE ALVES DE LIMA</strong><br><span class="turma-badge turma-acs">ACS</span><br><span class="turma-acs">MACS1821</span><a href="mailto:leonicenu@gmail.com" class="email-link">leonicenu@gmail.com</a></td>
+                            <td>4</td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><div class="progress-bar"><div class="progress-fill" style="width: 100%">100%</div></div></td>
+                            <td><span class="badge success">OK</span></td>
+                        </tr>
+                        <tr>
+                            <td class="preceptor-col"><strong>MARIANA BERTILHA MILHOMENS BRITO</strong><br><span class="turma-badge turma-acs">ACS</span><br><span class="turma-acs">MACS2069</span><a href="mailto:milhomensmariana87@gmail.com" class="email-link">milhomensmariana87@gmail.com</a></td>
+                            <td>3</td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><div class="progress-bar"><div class="progress-fill" style="width: 100%">100%</div></div></td>
+                            <td><span class="badge success">OK</span></td>
+                        </tr>
+                        <tr>
+                            <td class="preceptor-col"><strong>NISLAYNE ALDA DE OLIVEIRA CONSTANCIO</strong><br><span class="turma-badge turma-ace">ACE</span> <span class="turma-badge turma-acs">ACS</span><br><span class="turma-ace">MACE0505</span> <span class="turma-acs">MACS1820</span><a href="mailto:nislayne87@gmail.com" class="email-link">nislayne87@gmail.com</a></td>
+                            <td>22</td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><div class="progress-bar"><div class="progress-fill" style="width: 100%">100%</div></div></td>
+                            <td><span class="badge success">OK</span></td>
+                        </tr>
+                        <tr>
+                            <td class="preceptor-col"><strong>OZIANE DE MAGALHAES OLIVEIRA</strong><br><span class="turma-badge turma-ace">ACE</span> <span class="turma-badge turma-acs">ACS</span><br><span class="turma-ace">MACE0757</span> <span class="turma-acs">MACS1822</span><a href="mailto:ozianemagalhaes@gmail.com" class="email-link">ozianemagalhaes@gmail.com</a></td>
+                            <td>10</td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><div class="progress-bar"><div class="progress-fill" style="width: 100%">100%</div></div></td>
+                            <td><span class="badge success">OK</span></td>
+                        </tr>
+                        <tr>
+                            <td class="preceptor-col"><strong>RAFAEL SOUZA DE OLIVEIRA</strong><br><span class="turma-badge turma-acs">ACS</span><br><span class="turma-acs">MACS1826</span><a href="mailto:rafaelwear.souza@hotmail.com" class="email-link">rafaelwear.souza@hotmail.com</a></td>
+                            <td>11</td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><div class="progress-bar"><div class="progress-fill" style="width: 100%">100%</div></div></td>
+                            <td><span class="badge success">OK</span></td>
+                        </tr>
+                        <tr>
+                            <td class="preceptor-col"><strong>RAFAELA APARECIDA ALVES DOS SANTOS</strong><br><span class="turma-badge turma-ace">ACE</span> <span class="turma-badge turma-acs">ACS</span><br><span class="turma-ace">MACE0687</span> <span class="turma-acs">MACS2067</span><a href="mailto:rafa.alves.santos1212@gmail.com" class="email-link">rafa.alves.santos1212@gmail.com</a></td>
+                            <td>17</td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><div class="progress-bar"><div class="progress-fill" style="width: 100%">100%</div></div></td>
+                            <td><span class="badge success">OK</span></td>
+                        </tr>
+                        <tr>
+                            <td class="preceptor-col"><strong>ROSICLEIA FERREIRA</strong><br><span class="turma-badge turma-acs">ACS</span><br><span class="turma-acs">MACS2121</span><a href="mailto:cleiarolim26@gmail.com" class="email-link">cleiarolim26@gmail.com</a></td>
+                            <td>2</td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-none">✗</span></td>
+                            <td><div class="progress-bar"><div class="progress-fill" style="width: 92.85714285714286%">93%</div></div></td>
+                            <td><span class="badge alert">PENDENTE</span></td>
+                        </tr>
+                        <tr>
+                            <td class="preceptor-col"><strong>SHEYLA PAIVA DOMINGUES</strong><br><span class="turma-badge turma-ace">ACE</span> <span class="turma-badge turma-acs">ACS</span><br><span class="turma-ace">MACE0757</span> <span class="turma-acs">MACS2067</span><a href="mailto:enf.sheylapaiva@gmail.com" class="email-link">enf.sheylapaiva@gmail.com</a></td>
+                            <td>8</td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-partial">~</span></td>
+                            <td><span class="disc-status disc-partial">~</span></td>
+                            <td><span class="disc-status disc-partial">~</span></td>
+                            <td><span class="disc-status disc-partial">~</span></td>
+                            <td><span class="disc-status disc-partial">~</span></td>
+                            <td><span class="disc-status disc-partial">~</span></td>
+                            <td><span class="disc-status disc-partial">~</span></td>
+                            <td><span class="disc-status disc-partial">~</span></td>
+                            <td><div class="progress-bar"><div class="progress-fill low" style="width: 44.64285714285714%">45%</div></div></td>
+                            <td><span class="badge critical">CRÍTICO</span></td>
+                        </tr>
+                        <tr>
+                            <td class="preceptor-col"><strong>SONIA MARIA SILVA CORSINI</strong><br><span class="turma-badge turma-ace">ACE</span> <span class="turma-badge turma-acs">ACS</span><br><span class="turma-ace">MACE0687</span> <span class="turma-acs">MACS2067</span><a href="mailto:sonia30corsini@gmail.com" class="email-link">sonia30corsini@gmail.com</a></td>
+                            <td>6</td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-none">✗</span></td>
+                            <td><span class="disc-status disc-none">✗</span></td>
+                            <td><span class="disc-status disc-none">✗</span></td>
+                            <td><span class="disc-status disc-none">✗</span></td>
+                            <td><span class="disc-status disc-none">✗</span></td>
+                            <td><span class="disc-status disc-none">✗</span></td>
+                            <td><span class="disc-status disc-none">✗</span></td>
+                            <td><span class="disc-status disc-none">✗</span></td>
+                            <td><span class="disc-status disc-none">✗</span></td>
+                            <td><div class="progress-bar"><div class="progress-fill low" style="width: 35.714285714285715%">36%</div></div></td>
+                            <td><span class="badge critical">CRÍTICO</span></td>
+                        </tr>
+                        <tr>
+                            <td class="preceptor-col"><strong>TALIA EDUARDA DAROS DOS SANTOS</strong><br><span class="turma-badge turma-ace">ACE</span> <span class="turma-badge turma-acs">ACS</span><br><span class="turma-ace">MACE0688</span> <span class="turma-acs">MACS1826</span> <span class="turma-acs">MACS1827</span><a href="mailto:taliadaros@hotmail.com" class="email-link">taliadaros@hotmail.com</a></td>
+                            <td>16</td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><div class="progress-bar"><div class="progress-fill" style="width: 100%">100%</div></div></td>
+                            <td><span class="badge success">OK</span></td>
+                        </tr>
+                        <tr>
+                            <td class="preceptor-col"><strong>TATIANE DO AMARAL ALENCAR RAMIREZ REAL</strong><br><span class="turma-badge turma-acs">ACS</span><br><span class="turma-acs">MACS1821</span><a href="mailto:enf.tatiane.ramirez@gmail.com" class="email-link">enf.tatiane.ramirez@gmail.com</a></td>
+                            <td>6</td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><div class="progress-bar"><div class="progress-fill" style="width: 100%">100%</div></div></td>
+                            <td><span class="badge success">OK</span></td>
+                        </tr>
+                        <tr>
+                            <td class="preceptor-col"><strong>UBIRAJARA NUNES MOLDACH</strong><br><span class="turma-badge turma-acs">ACS</span><br><span class="turma-acs">MACS2068</span><a href="mailto:ubirajaramoldach@hotmail.com" class="email-link">ubirajaramoldach@hotmail.com</a></td>
+                            <td>8</td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><div class="progress-bar"><div class="progress-fill" style="width: 100%">100%</div></div></td>
+                            <td><span class="badge success">OK</span></td>
+                        </tr>
+                        <tr>
+                            <td class="preceptor-col"><strong>VANIA RODRIGUES DO PRADO</strong><br><span class="turma-badge turma-ace">ACE</span> <span class="turma-badge turma-acs">ACS</span><br><span class="turma-ace">MACE0505</span> <span class="turma-acs">MACS1820</span><a href="mailto:pradovania540@gmail.com" class="email-link">pradovania540@gmail.com</a></td>
+                            <td>18</td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><div class="progress-bar"><div class="progress-fill" style="width: 100%">100%</div></div></td>
+                            <td><span class="badge success">OK</span></td>
+                        </tr>
+                        <tr>
+                            <td class="preceptor-col"><strong>WELMA KARINA DA FONSECA SOARES LEITE</strong><br><span class="turma-badge turma-ace">ACE</span> <span class="turma-badge turma-acs">ACS</span><br><span class="turma-ace">MACE0688</span> <span class="turma-acs">MACS2069</span><a href="mailto:enf.welmakarina@gmail.com" class="email-link">enf.welmakarina@gmail.com</a></td>
+                            <td>14</td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><div class="progress-bar"><div class="progress-fill" style="width: 100%">100%</div></div></td>
+                            <td><span class="badge success">OK</span></td>
+                        </tr>
+                        <tr>
+                            <td class="preceptor-col"><strong>WISLEYNE DE SOUZA LOPES</strong><br><span class="turma-badge turma-acs">ACS</span><br><span class="turma-acs">MACS1821</span><a href="mailto:wisleynesouza74@gmail.com" class="email-link">wisleynesouza74@gmail.com</a></td>
+                            <td>4</td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-none">✗</span></td>
+                            <td><span class="disc-status disc-none">✗</span></td>
+                            <td><span class="disc-status disc-none">✗</span></td>
+                            <td><span class="disc-status disc-none">✗</span></td>
+                            <td><span class="disc-status disc-none">✗</span></td>
+                            <td><span class="disc-status disc-none">✗</span></td>
+                            <td><span class="disc-status disc-none">✗</span></td>
+                            <td><span class="disc-status disc-none">✗</span></td>
+                            <td><div class="progress-bar"><div class="progress-fill low" style="width: 42.857142857142854%">43%</div></div></td>
+                            <td><span class="badge critical">CRÍTICO</span></td>
+                        </tr>
+                        <tr>
+                            <td class="preceptor-col"><strong>YURI EINIK FREZ</strong><br><span class="turma-badge turma-ace">ACE</span> <span class="turma-badge turma-acs">ACS</span><br><span class="turma-ace">MACE0757</span> <span class="turma-acs">MACS2068</span><a href="mailto:yurieinik199@hotmail.com" class="email-link">yurieinik199@hotmail.com</a></td>
+                            <td>16</td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><span class="disc-status disc-ok">✓</span></td>
+                            <td><div class="progress-bar"><div class="progress-fill" style="width: 100%">100%</div></div></td>
+                            <td><span class="badge success">OK</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="alunos-pendentes" class="tab-content">
+            <h2>Alunos com Notas Pendentes</h2>
+            <p style="margin-bottom: 20px; font-size: 12px; color: #555;">Lista detalhada de alunos que possuem "Sem nota" em uma ou mais disciplinas aplicáveis (Regra de 10/11).</p>
+            
+            <div class="filters">
+                <div class="filter-group">
+                    <label for="filterNomeAP">Filtrar por Aluno/Preceptor:</label>
+                    <input type="text" id="filterNomeAP" onkeyup="aplicarFiltrosAlunos()" placeholder="Digite o nome...">
+                </div>
+            </div>
+            
+            <div class="table-container">
+                <table id="tableAlunosPendentes">
+                    <thead>
+                        <tr>
+                            <th class="aluno-col">Aluno</th>
+                            <th class="disciplinas-pendentes">Disciplinas Pendentes</th>
+                            <th>Preceptor Responsável</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="aluno-col">ALMISSON BORGES DO NASCIMENTO</td>
+                            <td class="disciplinas-pendentes"><span>D23</span> <span>D25-MACE</span> <span>D26-MACE</span> <span>D27-MACE</span> <span>D28-MACE</span></td>
+                            <td>DEBORA CALDEIRA SALES</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">ANA MARIA MARQUES UCHOA</td>
+                            <td class="disciplinas-pendentes"><span>D28-MACE</span></td>
+                            <td>DEBORA CALDEIRA SALES</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">ANDRE PESSOA</td>
+                            <td class="disciplinas-pendentes"><span>D23</span> <span>D25-MACE</span> <span>D26-MACE</span> <span>D27-MACE</span> <span>D28-MACE</span></td>
+                            <td>DEBORA CALDEIRA SALES</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">GELCIMAR BORGES DE CARVALHO</td>
+                            <td class="disciplinas-pendentes"><span>D23</span> <span>D25-MACE</span> <span>D26-MACE</span> <span>D27-MACE</span> <span>D28-MACE</span></td>
+                            <td>DEBORA CALDEIRA SALES</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">VILANI ESTEVAO DE SOUZA</td>
+                            <td class="disciplinas-pendentes"><span>D28-MACE</span></td>
+                            <td>DEBORA CALDEIRA SALES</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">ADELICIA CORDEIRO DOS SANTOS</td>
+                            <td class="disciplinas-pendentes"><span>D27-MACS</span> <span>D28-MACS</span></td>
+                            <td>DEBORA CALDEIRA SALES</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">DELMA BENEVENUTI</td>
+                            <td class="disciplinas-pendentes"><span>D27-MACS</span> <span>D28-MACS</span></td>
+                            <td>DEBORA CALDEIRA SALES</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">DELMIRO ANTONIO MARTINS FILHO</td>
+                            <td class="disciplinas-pendentes"><span>D27-MACS</span> <span>D28-MACS</span></td>
+                            <td>DEBORA CALDEIRA SALES</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">EDINEIA VIEIRA MACHADO</td>
+                            <td class="disciplinas-pendentes"><span>D27-MACS</span> <span>D28-MACS</span></td>
+                            <td>DEBORA CALDEIRA SALES</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">ELISANGELA DE ALMEIDA DE VASCONCELOS</td>
+                            <td class="disciplinas-pendentes"><span>D27-MACS</span> <span>D28-MACS</span></td>
+                            <td>DEBORA CALDEIRA SALES</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">JOVELINA MOREIRA DA SILVA</td>
+                            <td class="disciplinas-pendentes"><span>D27-MACS</span> <span>D28-MACS</span></td>
+                            <td>DEBORA CALDEIRA SALES</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">JOZIANA MONTEIRO DE SOUZA</td>
+                            <td class="disciplinas-pendentes"><span>D27-MACS</span> <span>D28-MACS</span></td>
+                            <td>DEBORA CALDEIRA SALES</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">KATIA SUELI PEREIRA GOMES</td>
+                            <td class="disciplinas-pendentes"><span>D27-MACS</span> <span>D28-MACS</span></td>
+                            <td>DEBORA CALDEIRA SALES</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">MARIA APARECIDA GOMES DOS SANTOS</td>
+                            <td class="disciplinas-pendentes"><span>D27-MACS</span> <span>D28-MACS</span></td>
+                            <td>DEBORA CALDEIRA SALES</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">MARIA DE LOURDES NOLETO PINTO</td>
+                            <td class="disciplinas-pendentes"><span>D27-MACS</span> <span>D28-MACS</span></td>
+                            <td>DEBORA CALDEIRA SALES</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">MARIA REGINA OLIVEIRA CARDOSO</td>
+                            <td class="disciplinas-pendentes"><span>D27-MACS</span> <span>D28-MACS</span></td>
+                            <td>DEBORA CALDEIRA SALES</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">MARLI CONCEICAO DOS REIS</td>
+                            <td class="disciplinas-pendentes"><span>D27-MACS</span> <span>D28-MACS</span></td>
+                            <td>DEBORA CALDEIRA SALES</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">PRICILA FARIAS DOS SANTOS</td>
+                            <td class="disciplinas-pendentes"><span>D27-MACS</span> <span>D28-MACS</span></td>
+                            <td>DEBORA CALDEIRA SALES</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">FERNANDA SOUZA DIAS</td>
+                            <td class="disciplinas-pendentes"><span>D27-MACS</span> <span>D28-MACS</span></td>
+                            <td>DEBORA CALDEIRA SALES</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">LEIDIMAR DE LURDES RODRIGUES</td>
+                            <td class="disciplinas-pendentes"><span>D28-MACS</span></td>
+                            <td>ROSICLEIA FERREIRA</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">VALCENIRA SEMKE</td>
+                            <td class="disciplinas-pendentes"><span>D28-MACS</span></td>
+                            <td>ROSICLEIA FERREIRA</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">GENILCE DORADO BEZERRA</td>
+                            <td class="disciplinas-pendentes"><span>D24-MACE</span> <span>D25-MACE</span> <span>D26-MACE</span> <span>D27-MACE</span> <span>D28-MACE</span></td>
+                            <td>SHEYLA PAIVA DOMINGUES</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">MONICA DA COSTA</td>
+                            <td class="disciplinas-pendentes"><span>D21</span> <span>D22</span> <span>D23</span> <span>D24-MACE</span> <span>D25-MACE</span> <span>D26-MACE</span> <span>D27-MACE</span> <span>D28-MACE</span></td>
+                            <td>SHEYLA PAIVA DOMINGUES</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">ROSA SANTOS LOPES</td>
+                            <td class="disciplinas-pendentes"><span>D24-MACE</span> <span>D25-MACE</span> <span>D26-MACE</span> <span>D27-MACE</span> <span>D28-MACE</span></td>
+                            <td>SHEYLA PAIVA DOMINGUES</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">ANGELINA LOURDES DA SILVA MATHIAS MIRANDA</td>
+                            <td class="disciplinas-pendentes"><span>D21</span> <span>D22</span> <span>D23</span> <span>D24-MACS</span> <span>D25-MACS</span> <span>D26-MACS</span> <span>D27-MACS</span> <span>D28-MACS</span></td>
+                            <td>SHEYLA PAIVA DOMINGUES</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">GILVANIA MOREIRA NUNES</td>
+                            <td class="disciplinas-pendentes"><span>D21</span> <span>D22</span> <span>D23</span> <span>D24-MACS</span> <span>D25-MACS</span> <span>D26-MACS</span> <span>D27-MACS</span> <span>D28-MACS</span></td>
+                            <td>SHEYLA PAIVA DOMINGUES</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">MARIA GARCIA MARCIEL</td>
+                            <td class="disciplinas-pendentes"><span>D21</span> <span>D22</span> <span>D23</span> <span>D24-MACS</span> <span>D25-MACS</span> <span>D26-MACS</span> <span>D27-MACS</span> <span>D28-MACS</span></td>
+                            <td>SHEYLA PAIVA DOMINGUES</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">MARILI ALVES DA CUNHA</td>
+                            <td class="disciplinas-pendentes"><span>D21</span> <span>D22</span> <span>D23</span> <span>D24-MACS</span> <span>D25-MACS</span> <span>D26-MACS</span> <span>D27-MACS</span> <span>D28-MACS</span></td>
+                            <td>SHEYLA PAIVA DOMINGUES</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">ROSEMARI AMARANTE MIORANCA</td>
+                            <td class="disciplinas-pendentes"><span>D21</span> <span>D22</span> <span>D23</span> <span>D24-MACS</span> <span>D25-MACS</span> <span>D26-MACS</span> <span>D27-MACS</span> <span>D28-MACS</span></td>
+                            <td>SHEYLA PAIVA DOMINGUES</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">GISELLE NICOLAU DE SOUZA VIEIRA</td>
+                            <td class="disciplinas-pendentes"><span>D20</span> <span>D21</span> <span>D22</span> <span>D23</span> <span>D24-MACE</span> <span>D25-MACE</span> <span>D26-MACE</span> <span>D27-MACE</span> <span>D28-MACE</span></td>
+                            <td>SONIA MARIA SILVA CORSINI</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">LAUDINEIA HENRIQUE DE ABREU</td>
+                            <td class="disciplinas-pendentes"><span>D20</span> <span>D21</span> <span>D22</span> <span>D23</span> <span>D24-MACE</span> <span>D25-MACE</span> <span>D26-MACE</span> <span>D27-MACE</span> <span>D28-MACE</span></td>
+                            <td>SONIA MARIA SILVA CORSINI</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">ROSINEIA HAMMER SCHULTZ</td>
+                            <td class="disciplinas-pendentes"><span>D20</span> <span>D21</span> <span>D22</span> <span>D23</span> <span>D24-MACE</span> <span>D25-MACE</span> <span>D26-MACE</span> <span>D27-MACE</span> <span>D28-MACE</span></td>
+                            <td>SONIA MARIA SILVA CORSINI</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">EDEMILSON GOMES DA SILVA</td>
+                            <td class="disciplinas-pendentes"><span>D20</span> <span>D21</span> <span>D22</span> <span>D23</span> <span>D24-MACS</span> <span>D25-MACS</span> <span>D26-MACS</span> <span>D27-MACS</span> <span>D28-MACS</span></td>
+                            <td>SONIA MARIA SILVA CORSINI</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">GRACIELE FERREIRA DA SILVA</td>
+                            <td class="disciplinas-pendentes"><span>D20</span> <span>D21</span> <span>D22</span> <span>D23</span> <span>D24-MACS</span> <span>D25-MACS</span> <span>D26-MACS</span> <span>D27-MACS</span> <span>D28-MACS</span></td>
+                            <td>SONIA MARIA SILVA CORSINI</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">MARIA DE FATIMA PEREIRA</td>
+                            <td class="disciplinas-pendentes"><span>D20</span> <span>D21</span> <span>D22</span> <span>D23</span> <span>D24-MACS</span> <span>D25-MACS</span> <span>D26-MACS</span> <span>D27-MACS</span> <span>D28-MACS</span></td>
+                            <td>SONIA MARIA SILVA CORSINI</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">ESTER PAIVA LUIZ</td>
+                            <td class="disciplinas-pendentes"><span>D21</span> <span>D22</span> <span>D23</span> <span>D24-MACS</span> <span>D25-MACS</span> <span>D26-MACS</span> <span>D27-MACS</span> <span>D28-MACS</span></td>
+                            <td>WISLEYNE DE SOUZA LOPES</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">IRANY ALVES BARBOSA DOS SANTOS</td>
+                            <td class="disciplinas-pendentes"><span>D21</span> <span>D22</span> <span>D23</span> <span>D24-MACS</span> <span>D25-MACS</span> <span>D26-MACS</span> <span>D27-MACS</span> <span>D28-MACS</span></td>
+                            <td>WISLEYNE DE SOUZA LOPES</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">MARCIA ALVES GOMES DE OLIVEIRA</td>
+                            <td class="disciplinas-pendentes"><span>D21</span> <span>D22</span> <span>D23</span> <span>D24-MACS</span> <span>D25-MACS</span> <span>D26-MACS</span> <span>D27-MACS</span> <span>D28-MACS</span></td>
+                            <td>WISLEYNE DE SOUZA LOPES</td>
+                        </tr>
+                        <tr>
+                            <td class="aluno-col">SUELY BULIAN DA SILVA OLIVEIRA</td>
+                            <td class="disciplinas-pendentes"><span>D21</span> <span>D22</span> <span>D23</span> <span>D24-MACS</span> <span>D25-MACS</span> <span>D26-MACS</span> <span>D27-MACS</span> <span>D28-MACS</span></td>
+                            <td>WISLEYNE DE SOUZA LOPES</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="grafico-geral" class="tab-content">
+            <h2>Percentual de Lançamentos por Preceptor (Geral)</h2>
+            <div class="info-box" style="margin-top: 20px;">
+                <p>O gráfico exibe o percentual de *todas* as disciplinas concluídas por cada preceptor, com base na regra de 10/11 (pendência = "Sem nota").</p>
+            </div>
+            <div class="chart-container">
+                <canvas id="chartPercentualGeral"></canvas>
+            </div>
+        </div>
+
+        <div id="grafico-d28" class="tab-content">
+            <h2>Status de Lançamento - Disciplina 28 (MACE/ACS)</h2>
+            <div class="info-box" style="margin-top: 20px;">
+                <p>Este gráfico foca especificamente no status da Disciplina 28, com base na regra de 10/11 (pendência = "Sem nota").</p>
+            </div>
+            <div class="chart-container" style="height: 400px; max-width: 600px; margin: 0 auto;">
+                <canvas id="chartD28"></canvas>
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>
